@@ -343,3 +343,22 @@ def test_preserve_properties():
     d2 = pg.import_gds(fname)
     assert d2.polygons[0].properties == d.polygons[0].properties
     assert d2.references[0].properties == r.properties
+
+
+def test_move_accepts_port_names():
+    device = Device("named_ports")
+    device.add_polygon([(0, 0), (3, 0), (3, 2), (0, 2)])
+    device.add_port(name=1, midpoint=(1, 1))
+    device.add_port(name="output", midpoint=(3, 2))
+    device.move(1, (9, 8), axis="x")
+    assert tuple(device.ports[1].midpoint) == (9, 1)
+    device.move((0, 0), "output")
+    assert tuple(device.ports["output"].midpoint) == (22, 4)
+
+    holder = Device("holder")
+    ref = holder.add_ref(device)
+    target = holder.add_port(name="target", midpoint=(30, 40))
+    ref.move("output", target)
+    assert tuple(ref.ports["output"].midpoint) == (30, 40)
+    ref.move(ref.ports[1], "output")
+    assert tuple(ref.ports[1].midpoint) == (30, 40)
