@@ -169,7 +169,7 @@ def _parse_coordinate(c):
         )
 
 
-def _parse_move(origin, destination, axis):
+def _parse_move(origin, destination, axis, ports=None):
     """Translates various input coordinates to changes in position in the x-
     and y-directions.
 
@@ -181,6 +181,9 @@ def _parse_move(origin, destination, axis):
         Destination point of the move.
     axis : {'x', 'y'}
         Direction of move.
+
+    ports : mapping, optional
+        Ports used to resolve endpoint keys.
 
     Returns
     -------
@@ -194,8 +197,16 @@ def _parse_move(origin, destination, axis):
         destination = origin
         origin = [0, 0]
 
-    d = _parse_coordinate(destination)
-    o = _parse_coordinate(origin)
+    def coordinate(endpoint):
+        if ports is not None:
+            try:
+                endpoint = ports[endpoint]
+            except (KeyError, TypeError):
+                pass
+        return _parse_coordinate(endpoint)
+
+    d = coordinate(destination)
+    o = coordinate(origin)
     if axis == "x":
         d = (d[0], o[1])
     if axis == "y":
@@ -1912,7 +1923,7 @@ class Device(gdspy.Cell, _GeometryHelper):
         axis : {'x', 'y'}
             Direction of the move.
         """
-        dx, dy = _parse_move(origin, destination, axis)
+        dx, dy = _parse_move(origin, destination, axis, self.ports)
 
         # Move geometries
         for e in self.polygons:
@@ -2188,7 +2199,7 @@ class DeviceReference(gdspy.CellReference, _GeometryHelper):
         axis : {'x', 'y'}
             Direction of move.
         """
-        dx, dy = _parse_move(origin, destination, axis)
+        dx, dy = _parse_move(origin, destination, axis, self.ports)
         self.origin = np.array(self.origin) + np.array((dx, dy))
 
         if self.owner is not None:
